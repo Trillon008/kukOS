@@ -18,14 +18,12 @@ if [ -z "${WAYLAND_DISPLAY:-}" ] && [ -z "${DISPLAY:-}" ]; then
   exit 1
 fi
 
-# Prepare temporary home & runtime dirs for clean isolated testing
+# Prepare temporary home dir for clean isolated testing (avoids permission errors)
 TEST_TMP_DIR="$(mktemp -d -t kukos-niri-test-XXXXXX)"
 TEST_HOME="${TEST_TMP_DIR}/home"
-TEST_RUNTIME="${TEST_TMP_DIR}/runtime"
-mkdir -p "${TEST_HOME}" "${TEST_RUNTIME}"
-chmod 700 "${TEST_RUNTIME}"
+mkdir -p "${TEST_HOME}"
 
-# Clean up temporary directories on exit
+# Clean up temporary directory on exit
 trap 'rm -rf "${TEST_TMP_DIR}"' EXIT
 
 # Prepare device arguments (GPU acceleration)
@@ -37,11 +35,11 @@ fi
 # Prepare display mount arguments
 DISPLAY_ARGS=()
 if [ -n "${WAYLAND_DISPLAY:-}" ]; then
-  # Mount host wayland socket as host-wayland-0 so it does not collide
-  # with Niri's own nested wayland socket!
+  # Wayland clients look for $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY
+  # We mount the host socket to /tmp/wayland-0 with XDG_RUNTIME_DIR=/tmp
   DISPLAY_ARGS+=(
-    -v "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}:/tmp/host-wayland-0:ro"
-    -e WAYLAND_DISPLAY="host-wayland-0"
+    -v "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}:/tmp/wayland-0:ro"
+    -e WAYLAND_DISPLAY="wayland-0"
   )
 fi
 
@@ -66,7 +64,7 @@ if [ -S "/run/dbus/system_bus_socket" ]; then
   DISPLAY_ARGS+=(-v "/run/dbus/system_bus_socket:/run/dbus/system_bus_socket:ro")
 fi
 
-echo "==> Starting nested Niri compositor with isolated home..."
+echo "==> Starting nested Niri compositor..."
 echo "    Close the Niri window or press Mod+Shift+E to exit."
 
 podman run --rm -it \
@@ -76,15 +74,8 @@ podman run --rm -it \
   "${DEVICE_ARGS[@]}" \
   "${DISPLAY_ARGS[@]}" \
   -v "${TEST_HOME}:/home/testuser:rw" \
-  -v "${TEST_RUNTIME}:/tmp/runtime:rw" \
   -e HOME="/home/testuser" \
-  -e XDG_RUNTIME_DIR="/tmp/runtime" \
+  -e XDG_RUNTIME_DIR="/tmp" \
   -e XDG_CURRENT_DESKTOP="niri" \
   "${IMAGE_NAME}" \
-  sh -c '
-    if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
-      exec dbus-run-session -- niri
-    else
-      exec niri
-    fi
-  '
+  niri
