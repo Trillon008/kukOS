@@ -4,11 +4,13 @@ on:
   pull_request:
     branches:
       - main
+      - niri
   schedule:
     - cron: "05 10 * * *" # 10:05 UTC everyday
   push:
     branches:
       - main
+      - niri
     paths-ignore:
       - "**/README.md"
   workflow_dispatch:
@@ -110,6 +112,38 @@ jobs:
 
           echo "update=${update}" >> "$GITHUB_OUTPUT"
 
+  check_niri:
+    name: Check niri base image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      update: ${{ steps.compare.outputs.update }}
+    env:
+      BASE_IMAGE: ghcr.io/ublue-os/base-main:45
+      TARGET_IMAGE: ghcr.io/${{ github.repository_owner }}/kukos-niri:45
+    steps:
+      - name: Install skopeo
+        run: sudo apt-get update && sudo apt-get install -y skopeo
+
+      - name: Compare published niri base digest
+        id: compare
+        shell: bash
+        run: |
+          base_image="$(printf '%s' "${BASE_IMAGE}" | tr '[:upper:]' '[:lower:]')"
+          target_image="$(printf '%s' "${TARGET_IMAGE}" | tr '[:upper:]' '[:lower:]')"
+          base_digest="$(skopeo inspect "docker://${base_image}" | jq -r '.Digest')"
+          target_base_digest="$(skopeo inspect "docker://${target_image}" | jq -r '.Labels["org.opencontainers.image.base.digest"] // empty')"
+
+          if [[ -z "${target_base_digest}" || "${base_digest}" != "${target_base_digest}" ]]; then
+            update="true"
+          else
+            update="false"
+          fi
+
+          echo "update=${update}" >> "$GITHUB_OUTPUT"
+
   desktop:
     needs: check_desktop
     if: ${{ github.event_name != 'schedule' || needs.check_desktop.outputs.update == 'true' }}
@@ -150,4 +184,18 @@ jobs:
     with:
       image_name: gamerig
       fedora_version: stable
+    secrets: inherit
+
+  niri:
+    needs: check_niri
+    if: ${{ github.event_name != 'schedule' || needs.check_niri.outputs.update == 'true' }}
+    name: KukOS niri
+    uses: "./.github/workflows/build_push.yml"
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      image_name: niri
+      fedora_version: "45"
     secrets: inherit

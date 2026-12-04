@@ -18,6 +18,7 @@ on:
           - desktop
           - server
           - gamerig
+          - niri
       fedora_version:
         required: true
         type: choice
@@ -44,7 +45,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       BASE_IMAGE_MAP: >-
-        {"desktop":"ghcr.io/ublue-os/kinoite-main:${{ inputs.fedora_version }}","server":"ghcr.io/ublue-os/ucore:${{ inputs.fedora_version }}-nvidia-lts","gamerig":"ghcr.io/ublue-os/bazzite-nvidia-open:${{ inputs.fedora_version }}"}
+        {"desktop":"ghcr.io/ublue-os/kinoite-main:${{ inputs.fedora_version }}","server":"ghcr.io/ublue-os/ucore:${{ inputs.fedora_version }}-nvidia-lts","gamerig":"ghcr.io/ublue-os/bazzite-nvidia-open:${{ inputs.fedora_version }}","niri":"ghcr.io/ublue-os/base-main:${{ inputs.fedora_version }}"}
 
     steps:
       # Checkout push-to-registry action GitHub repository
