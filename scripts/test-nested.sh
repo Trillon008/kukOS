@@ -38,7 +38,7 @@ fi
 DISPLAY_ARGS=()
 if [ -n "${WAYLAND_DISPLAY:-}" ]; then
   # Mount host wayland socket as host-wayland-0 so it does not collide
-  # with Niri's own nested wayland-0 socket!
+  # with Niri's own nested wayland socket!
   DISPLAY_ARGS+=(
     -v "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}:/tmp/host-wayland-0:ro"
     -e WAYLAND_DISPLAY="host-wayland-0"
@@ -52,12 +52,21 @@ if [ -n "${DISPLAY:-}" ]; then
   )
 fi
 
+# Share DBus session bus with host if available, so Noctalia and desktop services
+# can immediately communicate without requiring a separate daemon in container
+if [ -S "${XDG_RUNTIME_DIR}/bus" ]; then
+  DISPLAY_ARGS+=(
+    -v "${XDG_RUNTIME_DIR}/bus:/tmp/host-session-bus:rw"
+    -e DBUS_SESSION_BUS_ADDRESS="unix:path=/tmp/host-session-bus"
+  )
+fi
+
 # Mount system bus if available
 if [ -S "/run/dbus/system_bus_socket" ]; then
   DISPLAY_ARGS+=(-v "/run/dbus/system_bus_socket:/run/dbus/system_bus_socket:ro")
 fi
 
-echo "==> Starting nested Niri compositor with DBus & isolated home..."
+echo "==> Starting nested Niri compositor with isolated home..."
 echo "    Close the Niri window or press Mod+Shift+E to exit."
 
 podman run --rm -it \
@@ -72,4 +81,10 @@ podman run --rm -it \
   -e XDG_RUNTIME_DIR="/tmp/runtime" \
   -e XDG_CURRENT_DESKTOP="niri" \
   "${IMAGE_NAME}" \
-  dbus-run-session -- niri
+  sh -c '
+    if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && command -v dbus-run-session >/dev/null 2>&1; then
+      exec dbus-run-session -- niri
+    else
+      exec niri
+    fi
+  '

@@ -10,6 +10,7 @@ dnf5 update -y && dnf5 install -y --skip-unavailable \
   bat \
   brightnessctl \
   btop \
+  dbus-daemon \
   fastfetch \
   greetd \
   greetd-selinux \
