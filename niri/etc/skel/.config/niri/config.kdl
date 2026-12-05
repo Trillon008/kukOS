@@ -42,7 +42,7 @@ output "eDP-1" {
 // -----------------------------------------------------------------------------
 spawn-at-startup "systemctl" "--user" "import-environment" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP"
 spawn-at-startup "dbus-update-activation-environment" "--systemd" "WAYLAND_DISPLAY" "XDG_CURRENT_DESKTOP=niri"
-spawn-at-startup "/usr/libexec/polkit-mate-authentication-agent-1"
+spawn-at-startup "/usr/libexec/kf6/polkit-kde-authentication-agent-1"
 spawn-at-startup "noctalia"
 
 // -----------------------------------------------------------------------------
@@ -90,6 +90,8 @@ window-rule {
 
 // Dialogs and auxiliary windows
 window-rule {
+    match app-id="org.kde.polkit-kde-authentication-agent-1"
+    match app-id="org.kde.ark"
     match app-id="org.gnome.FileRoller"
     match app-id="pavucontrol"
     match title="^Open File"
@@ -129,7 +131,7 @@ binds {
     // Applications
     Mod+Return { spawn "wezterm"; }
     Mod+T { spawn "wezterm"; }
-    Mod+E { spawn "nautilus"; }
+    Mod+E { spawn-sh "command -v dolphin >/dev/null && exec dolphin || flatpak run org.kde.dolphin"; }
 
     // Noctalia Shell shortcuts
     Mod+Space { spawn-sh "noctalia msg panel-toggle launcher"; }

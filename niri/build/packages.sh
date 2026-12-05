@@ -14,14 +14,12 @@ dnf5 update -y && dnf5 install -y --skip-unavailable \
   fastfetch \
   greetd \
   greetd-selinux \
-  loupe \
-  mate-polkit \
   mpv \
-  nautilus \
   neovim \
   niri \
   noctalia \
   playerctl \
+  polkit-kde \
   restic \
   ripgrep \
   starship \

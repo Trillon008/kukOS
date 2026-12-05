@@ -11,7 +11,7 @@ A minimal, keyboard-driven Wayland desktop image based on [Universal Blue Base](
 - **Desktop Shell**: [Noctalia](https://github.com/noctalia-dev/noctalia) (bars, dock, launcher, notifications, control center, wallpaper, lock screen)
 - **Display Manager / Greeter**: [greetd](https://github.com/kennylevinsen/greetd) + [tuigreet](https://github.com/apognu/tuigreet)
 - **Terminal**: [Wezterm](https://wezfurlong.org/wezterm/)
-- **Polkit Agent**: MATE Polkit (GTK3 Wayland-compatible authentication dialogs)
+- **Polkit Agent**: [polkit-kde](https://invent.kde.org/plasma/polkit-kde-agent-1) (KDE / Qt6 Breeze authentication dialogs)
 - **Secure Boot**: Supported out of the box with Fedora's signed kernel and shim for AMD / Intel GPUs.
 
 ### Testing Niri Builds

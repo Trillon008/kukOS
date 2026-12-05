@@ -37,8 +37,9 @@ flatpak install -y org.mozilla.firefox \
   io.github.softfever.OrcaSlicer \
   io.github.DenysMb.Kontainer \
   net.mkiol.SpeechNote \
+  org.kde.dolphin \
+  org.kde.ark \
   org.kde.kwrite \
   org.kde.krdc \
   org.kde.gwenview \
-  org.kde.okular \
-  org.kde.gwenview
+  org.kde.okular
