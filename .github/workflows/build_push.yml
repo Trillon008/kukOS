@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       BASE_IMAGE_MAP: >-
-        {"desktop":"ghcr.io/ublue-os/kinoite-main:${{ inputs.fedora_version }}","server":"ghcr.io/ublue-os/ucore:${{ inputs.fedora_version }}-nvidia-lts","gamerig":"ghcr.io/ublue-os/bazzite-nvidia-open:${{ inputs.fedora_version }}","niri":"ghcr.io/ublue-os/base-main:${{ inputs.fedora_version }}"}
+        {"desktop":"ghcr.io/ublue-os/kinoite-main:${{ inputs.fedora_version }}","server":"ghcr.io/ublue-os/ucore:${{ inputs.fedora_version }}-nvidia-lts","gamerig":"ghcr.io/ublue-os/bazzite-nvidia-open:${{ inputs.fedora_version }}","niri":"quay.io/fedora/fedora-bootc:${{ inputs.fedora_version }}"}
 
     steps:
       # Checkout push-to-registry action GitHub repository
@@ -130,6 +130,8 @@ jobs:
         with:
           containerfiles: |
             ./${{ inputs.image_name }}/Containerfile
+          build-args: |
+            FEDORA_VERSION=${{ inputs.fedora_version }}
           # Postfix image name with -custom to make it a little more descriptive
           # Syntax: https://docs.github.com/en/actions/learn-github-actions/expressions#format
           image: kukos-${{ inputs.image_name }}

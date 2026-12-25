@@ -35,6 +35,22 @@ enabled=1
 enabled_metadata=1
 EOF
 
+# negativo17 fedora-multimedia repo (full Mesa/VA-API/codecs)
+cat <<'EOF' >/etc/yum.repos.d/fedora-multimedia.repo
+[fedora-multimedia]
+name=negativo17 - Multimedia
+baseurl=https://negativo17.org/repos/multimedia/fedora-$releasever/$basearch/
+enabled=1
+skip_if_unavailable=1
+gpgkey=https://negativo17.org/repos/RPM-GPG-KEY-slaanesh
+gpgcheck=1
+enabled_metadata=1
+metadata_expire=6h
+type=rpm-md
+repo_gpgcheck=0
+priority=90
+EOF
+
 # Tailscale repo
 cat <<EOF >/etc/yum.repos.d/tailscale.repo
 [tailscale-stable]

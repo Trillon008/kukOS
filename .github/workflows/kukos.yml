@@ -121,7 +121,7 @@ jobs:
     outputs:
       update: ${{ steps.compare.outputs.update }}
     env:
-      BASE_IMAGE: ghcr.io/ublue-os/base-main:45
+      BASE_IMAGE: quay.io/fedora/fedora-bootc:45
       TARGET_IMAGE: ghcr.io/${{ github.repository_owner }}/kukos-niri:45
     steps:
       - name: Install skopeo

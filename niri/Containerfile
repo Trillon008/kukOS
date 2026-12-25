@@ -1,9 +1,7 @@
-ARG SOURCE_IMAGE="base"
-ARG SOURCE_SUFFIX="main"
-ARG SOURCE_TAG="45"
+ARG FEDORA_VERSION="45"
 
 ### 1. SOURCE IMAGE
-FROM quay.io/fedora/fedora-bootc
+FROM quay.io/fedora/fedora-bootc:${FEDORA_VERSION}
 
 ### 2. MODIFICATIONS
 COPY /niri /ctx

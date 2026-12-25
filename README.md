@@ -6,7 +6,7 @@ Not much junk
 Based on [Fedora Kinoite](https://fedoraproject.org/atomic-desktops)
 
 ## Niri
-A minimal, keyboard-driven Wayland desktop image based on [Universal Blue Base](https://universal-blue.org/).  
+A minimal, keyboard-driven Wayland desktop image based on [Fedora bootc](https://fedoraproject.org/bootc/).  
 - **Compositor**: [Niri](https://github.com/niri-wm/niri) (scrollable-tiling Wayland compositor)
 - **Desktop Shell**: [Noctalia](https://github.com/noctalia-dev/noctalia) (bars, dock, launcher, notifications, control center, wallpaper, lock screen)
 - **Display Manager / Greeter**: [greetd](https://github.com/kennylevinsen/greetd) + [tuigreet](https://github.com/apognu/tuigreet)
