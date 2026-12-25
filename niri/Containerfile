@@ -3,7 +3,7 @@ ARG SOURCE_SUFFIX="main"
 ARG SOURCE_TAG="45"
 
 ### 1. SOURCE IMAGE
-FROM ghcr.io/ublue-os/${SOURCE_IMAGE}-${SOURCE_SUFFIX}:${SOURCE_TAG}
+FROM quay.io/fedora/fedora-bootc
 
 ### 2. MODIFICATIONS
 COPY /niri /ctx
