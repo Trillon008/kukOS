@@ -6,5 +6,7 @@ FROM quay.io/fedora/fedora-bootc:${FEDORA_VERSION}
 ### 2. MODIFICATIONS
 COPY /niri /ctx
 
-RUN mkdir -p /var/lib/alternatives && \
-    /ctx/build/build-all.sh
+RUN /ctx/build/build-all.sh
+
+# Validate bootc image constraints (single kernel, /boot empty, etc.)
+RUN bootc container lint

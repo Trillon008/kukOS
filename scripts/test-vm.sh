@@ -10,6 +10,7 @@ set -euo pipefail
 
 ACTION="${1:-all}"
 IMAGE_NAME="${2:-localhost/kukos-niri:latest}"
+SECURE_BOOT="${SECURE_BOOT:-0}"
 OUTPUT_DIR="$(pwd)/build-vm"
 DISK_IMAGE="${OUTPUT_DIR}/qcow2/disk.qcow2"
 
@@ -21,26 +22,45 @@ show_help() {
   echo "  run            Run existing QCOW2 disk image in QEMU"
   echo "  all [image]    Build disk image if missing, then launch VM (default)"
   echo ""
+  echo "Environment:"
+  echo "  SECURE_BOOT=1  Boot the VM with UEFI Secure Boot enabled (OVMF secboot)"
+  echo ""
   echo "Examples:"
   echo "  $0 build localhost/kukos-niri:latest"
   echo "  $0 run"
-  echo "  $0 all localhost/kukos-niri:latest"
+  echo "  SECURE_BOOT=1 $0 all localhost/kukos-niri:latest"
 }
 
 find_ovmf() {
-  local candidates=(
-    "/usr/share/edk2/ovmf/OVMF_CODE.fd"
-    "/usr/share/edk2-ovmf/x64/OVMF_CODE.fd"
-    "/usr/share/OVMF/OVMF_CODE.fd"
-    "/usr/share/OVMF/OVMF_CODE_4M.fd"
-  )
+  local candidates
+  if [ "${SECURE_BOOT}" = "1" ]; then
+    candidates=(
+      "/usr/share/edk2/ovmf/OVMF_CODE.secboot.fd"
+      "/usr/share/OVMF/OVMF_CODE.secboot.fd"
+      "/usr/share/OVMF/OVMF_CODE_4M.secboot.fd"
+    )
+  else
+    candidates=(
+      "/usr/share/edk2/ovmf/OVMF_CODE.fd"
+      "/usr/share/edk2-ovmf/x64/OVMF_CODE.fd"
+      "/usr/share/OVMF/OVMF_CODE.fd"
+      "/usr/share/OVMF/OVMF_CODE_4M.fd"
+    )
+  fi
+
+  local code="" vars=""
   for path in "${candidates[@]}"; do
     if [ -f "$path" ]; then
-      echo "$path"
-      return 0
+      code="$path"
+      break
     fi
   done
-  return 1
+  [ -n "${code}" ] || return 1
+
+  vars="${code/OVMF_CODE/OVMF_VARS}"
+  [ -f "${vars}" ] || return 1
+
+  echo "${code}|${vars}"
 }
 
 build_disk() {
@@ -69,7 +89,7 @@ run_vm() {
     exit 1
   fi
 
-  OVMF_BIOS="$(find_ovmf || true)"
+  OVMF_FILES="$(find_ovmf || true)"
   QEMU_ARGS=(
     -enable-kvm
     -cpu host
@@ -81,9 +101,30 @@ run_vm() {
     -netdev user,id=net0,hostfwd=tcp::2222-:22
   )
 
-  if [ -n "${OVMF_BIOS}" ]; then
-    echo "==> Using UEFI firmware: ${OVMF_BIOS}"
-    QEMU_ARGS+=(-bios "${OVMF_BIOS}")
+  if [ "${SECURE_BOOT}" = "1" ]; then
+    if [ -z "${OVMF_FILES}" ]; then
+      echo "Error: OVMF Secure Boot firmware (OVMF_CODE.secboot.fd / OVMF_VARS.secboot.fd) not found."
+      echo "Install edk2-ovmf (Fedora) or ovmf (Debian/Ubuntu)."
+      exit 1
+    fi
+    OVMF_CODE="${OVMF_FILES%%|*}"
+    OVMF_VARS_SRC="${OVMF_FILES##*|}"
+    mkdir -p "${OUTPUT_DIR}"
+    OVMF_VARS="${OUTPUT_DIR}/OVMF_VARS.secboot.fd"
+    if [ ! -f "${OVMF_VARS}" ]; then
+      cp "${OVMF_VARS_SRC}" "${OVMF_VARS}"
+    fi
+    echo "==> Using UEFI Secure Boot firmware: ${OVMF_CODE}"
+    echo "==> Using writable NVRAM: ${OVMF_VARS}"
+    QEMU_ARGS+=(
+      -machine q35
+      -drive "if=pflash,format=raw,readonly=on,file=${OVMF_CODE}"
+      -drive "if=pflash,format=raw,file=${OVMF_VARS}"
+    )
+  elif [ -n "${OVMF_FILES}" ]; then
+    OVMF_CODE="${OVMF_FILES%%|*}"
+    echo "==> Using UEFI firmware: ${OVMF_CODE}"
+    QEMU_ARGS+=(-bios "${OVMF_CODE}")
   else
     echo "==> Warning: OVMF UEFI firmware not found, starting with default BIOS."
   fi

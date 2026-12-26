@@ -30,6 +30,9 @@ podman build -t localhost/kukos-niri:latest -f niri/Containerfile .
 Build a bootable `.qcow2` disk using `bootc-image-builder` and run it in QEMU:
 ```bash
 ./scripts/test-vm.sh all localhost/kukos-niri:latest
+
+# Same with Secure Boot enabled in the VM (OVMF secboot):
+SECURE_BOOT=1 ./scripts/test-vm.sh all localhost/kukos-niri:latest
 ```
 
 ## Server

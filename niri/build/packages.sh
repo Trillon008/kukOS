@@ -2,8 +2,6 @@
 
 set -exou pipefail
 
-dnf5 update -y
-
 # ==============================================================================
 # BASE SYSTEM
 # System tools, networking, CLI utilities and base fonts
@@ -15,6 +13,7 @@ BASE_PACKAGES=(
   btop
   chrony
   dbus-daemon
+  dracut
   dejavu-sans-fonts
   distrobox
   fastfetch
@@ -31,6 +30,26 @@ BASE_PACKAGES=(
 )
 
 dnf5 install -y --skip-unavailable "${BASE_PACKAGES[@]}"
+
+# ==============================================================================
+# LUKS / ENCRYPTION / TPM
+# Already present in fedora-bootc standard, listed explicitly for clarity
+# ==============================================================================
+LUKS_PACKAGES=(
+  clevis
+  clevis-dracut
+  clevis-luks
+  clevis-pin-tpm2
+  clevis-systemd
+  cryptsetup
+  cryptsetup-libs
+  keyutils
+  lvm2
+  tpm2-tools
+  tpm2-tss
+)
+
+dnf5 install -y --skip-unavailable "${LUKS_PACKAGES[@]}"
 
 # ==============================================================================
 # NIRI DESKTOP
