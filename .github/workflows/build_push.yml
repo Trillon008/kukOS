@@ -43,9 +43,6 @@ jobs:
   build_push:
     name: Build kukOS
     runs-on: ubuntu-24.04
-    env:
-      BASE_IMAGE_MAP: >-
-        {"desktop":"ghcr.io/ublue-os/kinoite-main:${{ inputs.fedora_version }}","server":"ghcr.io/ublue-os/ucore:${{ inputs.fedora_version }}-nvidia-lts","gamerig":"ghcr.io/ublue-os/bazzite-nvidia-open:${{ inputs.fedora_version }}","niri":"quay.io/fedora/fedora-bootc:${{ inputs.fedora_version }}"}
 
     steps:
       # Checkout push-to-registry action GitHub repository
@@ -57,6 +54,17 @@ jobs:
 
       - name: Install skopeo
         run: sudo apt-get update && sudo apt-get install -y skopeo
+
+      - name: Resolve Fedora version
+        id: version
+        shell: bash
+        run: |
+          version="${{ inputs.fedora_version }}"
+          # quay.io/fedora/fedora-bootc has no "stable" tag (only latest, 45, 44, rawhide, ...)
+          if [[ "${{ inputs.image_name }}" == "niri" && "${version}" == "stable" ]]; then
+            version="45"
+          fi
+          echo "fedora_version=${version}" >> "$GITHUB_OUTPUT"
 
       - name: Generate tags
         id: generate-tags
@@ -79,7 +87,7 @@ jobs:
 
           BUILD_TAGS+=("${TIMESTAMP}")
           BUILD_TAGS+=("latest")
-          BUILD_TAGS+=("${{ inputs.fedora_version }}")
+          BUILD_TAGS+=("${{ steps.version.outputs.fedora_version }}")
 
           if [[ "${{ github.event_name }}" == "pull_request" ]]; then
               echo "Generated the following commit tags: "
@@ -102,8 +110,11 @@ jobs:
       - name: Resolve base image digest
         id: base
         shell: bash
+        env:
+          BASE_IMAGE_MAP: >-
+            {"desktop":"ghcr.io/ublue-os/kinoite-main:${{ steps.version.outputs.fedora_version }}","server":"ghcr.io/ublue-os/ucore:${{ steps.version.outputs.fedora_version }}-nvidia-lts","gamerig":"ghcr.io/ublue-os/bazzite-nvidia-open:${{ steps.version.outputs.fedora_version }}","niri":"quay.io/fedora/fedora-bootc:${{ steps.version.outputs.fedora_version }}"}
         run: |
-          base_image="$(jq -r --arg name "${{ inputs.image_name }}" '.[$name]' <<< '${{ env.BASE_IMAGE_MAP }}' | tr '[:upper:]' '[:lower:]')"
+          base_image="$(jq -r --arg name "${{ inputs.image_name }}" '.[$name]' <<< "${BASE_IMAGE_MAP}" | tr '[:upper:]' '[:lower:]')"
           base_digest="$(skopeo inspect "docker://${base_image}" | jq -r '.Digest')"
           echo "base_image=${base_image}" >> "$GITHUB_OUTPUT"
           echo "base_digest=${base_digest}" >> "$GITHUB_OUTPUT"
@@ -131,7 +142,7 @@ jobs:
           containerfiles: |
             ./${{ inputs.image_name }}/Containerfile
           build-args: |
-            FEDORA_VERSION=${{ inputs.fedora_version }}
+            FEDORA_VERSION=${{ steps.version.outputs.fedora_version }}
           # Postfix image name with -custom to make it a little more descriptive
           # Syntax: https://docs.github.com/en/actions/learn-github-actions/expressions#format
           image: kukos-${{ inputs.image_name }}
