@@ -32,6 +32,37 @@ BASE_PACKAGES=(
 dnf5 install -y --skip-unavailable "${BASE_PACKAGES[@]}"
 
 # ==============================================================================
+# WIFI
+# NetworkManager's Wi-Fi plugin lives in NetworkManager-wifi, which is NOT
+# pulled in by the base NetworkManager package. wpa_supplicant is the backend,
+# linux-firmware provides the device firmware, wireless-regdb the regulatory DB.
+# ==============================================================================
+WIFI_PACKAGES=(
+  NetworkManager-wifi
+  iw
+  linux-firmware
+  wireless-regdb
+  wpa_supplicant
+)
+
+dnf5 install -y --skip-unavailable "${WIFI_PACKAGES[@]}"
+
+# ==============================================================================
+# VPN / WIREGUARD
+# NetworkManager has native WireGuard support (built into NetworkManager + the
+# kernel wireguard module, no extra NM plugin on Fedora). wireguard-tools
+# provides wg/wg-quick, nm-connection-editor allows creating/editing profiles.
+# Noctalia's NetworkManager control center lists wireguard profiles as VPNs and
+# can activate/deactivate them.
+# ==============================================================================
+VPN_PACKAGES=(
+  nm-connection-editor
+  wireguard-tools
+)
+
+dnf5 install -y --skip-unavailable "${VPN_PACKAGES[@]}"
+
+# ==============================================================================
 # LUKS / ENCRYPTION / TPM
 # Already present in fedora-bootc standard, listed explicitly for clarity
 # ==============================================================================

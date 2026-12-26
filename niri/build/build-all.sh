@@ -29,6 +29,7 @@ systemd-sysusers
 # greetd.service has Alias=display-manager.service; graphical.target wants it
 systemctl set-default graphical.target
 systemctl enable greetd.service
+systemctl enable NetworkManager.service
 
 # 7. Clean up
 rm -rf /ctx
